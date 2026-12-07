@@ -10,7 +10,7 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
-    // Schema v2 recipe (docs/IMPLEMENTATION_PLAN.md, Appendix A): ingredients are an inline array,
+    // Schema v2 recipe (implementation plan, Appendix A): ingredients are an inline array,
     // OwnerId is the writer's uid and can't change, and only known fields are allowed.
     function validRecipe() {
       let d = request.resource.data;

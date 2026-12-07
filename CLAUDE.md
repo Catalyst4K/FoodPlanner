@@ -2,6 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+Plans, decisions and notes: DevVault `Projects/FoodPlanner/` (a private repo; clone it beside the repos: `~/source/DevVault` on the PC, `~/Developer/DevVault` on the Mac). Pull it before reading a plan. Push a plan's claim or status change at once, only the files that change. In a cloud session, don't change a plan's status: report back.
+
+If you haven't read the private rules (DevVault `Projects/FoodPlanner/CLAUDE.private.md`), read them now, or stop and ask.
+
+Code comments that cite `docs/IMPLEMENTATION_PLAN.md` or `docs/decisions.md` mean those files in DevVault `Projects/FoodPlanner/`.
+
 ## Project overview
 
 FoodPlanner is an iOS SwiftUI app (iOS 26.0 deployment target, Swift 6 language mode for the app target) for managing recipes, a pantry, and a shopping list, backed by Firebase (Auth + Firestore). There is no `Package.swift` — dependencies (FirebaseCore, FirebaseAuth, FirebaseFirestore, FirebaseStorage) are resolved via Swift Package Manager integrated directly into the Xcode project (`FoodPlanner.xcodeproj`).
@@ -44,7 +50,7 @@ Unit tests (`FoodPlannerTests`) use the **Swift Testing** framework (`import Tes
 
 **`DataManager` is the sole Firestore access point.** All reads/writes for recipes, pantry, and shopping list go through `FoodPlanner/Models/DataManager.swift`. It holds `@Published` arrays (`userRecipes`, `sharedRecipes`, `pantryIngredients`, `shoppingListIngredients`) kept live via Firestore `addSnapshotListener` calls set up in `init`. Views should never talk to `Firestore.firestore()` directly — they read `DataManager`'s published state and call its async methods to mutate.
 
-**Firestore schema** (v2; the full spec is docs/IMPLEMENTATION_PLAN.md, Appendix A, enforced by `firebase/firestore.rules`):
+**Firestore schema** (v2; the full spec is Appendix A of the implementation plan in DevVault, enforced by `firebase/firestore.rules`):
 - `/Users/{uid}/Recipes/{recipeId}` — fields `Name`, `Instructions`, `Ingredients` (an array of `{Name, Quantity?, Unit?}` maps; array order is display order), optional `Servings`, `SourceRecipePath`, plus `OwnerId`, `IsShared`, `CreatedAt`, `UpdatedAt`. Parsed and written only through `FirestoreMapping` (pure, unit-tested). v1 recipes (ingredients in a subcollection) fail the mapping and are skipped.
 - `/Users/{uid}/Pantry/{key}` and `/Users/{uid}/ShoppingList/{key}` — the document ID is `IngredientKey.documentID(for: name)`; fields `Name`, `CreatedAt` (the shopping list also reserves `Quantity`, `Unit`, `Note`). Adding the same ingredient twice writes the same document, and removing one is a plain delete. The old global `/Ingredients` collection is retired (DEC-3); ingredient attributes such as nutrition will go in a read-only `Catalogue/{key}`.
 - `/Users/{uid}/MealPlan/{yyyy-MM-dd}` — one document per planned day: `Date`, `Meals` (array of `{Id, RecipeId, RecipeName, Slot, Servings?}`, slots breakfast/lunch/dinner/snack) and `UpdatedAt`. Day keys come from `PlanDate` (ISO calendar, weeks start Monday); `DataManager` listens to the visible week only and changes meals with `arrayUnion`/`arrayRemove`, so concurrent edits don't overwrite each other. Account deletion removes this collection too.
@@ -70,14 +76,14 @@ New dependencies must have a permissive licence (MIT, BSD, Apache-2.0, zlib, ISC
 
 ## Working agreement
 
-These rules apply to everyone who changes this repo, human or agent. "Phase 1", "R.10" and similar refer to tasks in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md). Some things named below (the `FirestoreSchema` enum, `make` targets, rules tests, `ci/GoogleService-Info.plist`) arrive with those tasks; follow the rule from then on.
+These rules apply to everyone who changes this repo, human or agent. "Phase 1", "R.10" and similar refer to tasks in the implementation plan (DevVault `Projects/FoodPlanner/IMPLEMENTATION_PLAN.md`). Some things named below (the `FirestoreSchema` enum, `make` targets, rules tests, `ci/GoogleService-Info.plist`) arrive with those tasks; follow the rule from then on.
 
 ### Rules
 
 - **Views never touch Firebase.** Only `DataManager` imports `FirebaseFirestore` (and `AuthViewModel` imports `FirebaseAuth`). Views read published state and call `DataManager` methods. A view that imports a Firebase module is a review failure.
 - **Firestore paths and field names live in one place**: a `FirestoreSchema` enum of constants (`collection.recipes`, `field.name`, …) introduced in Phase 1. No string literals for paths or fields anywhere else. A rename then becomes a one-line change plus a migration, not a grep hunt.
-- **Every schema change ships as a unit:** bump `SchemaVersion`, add the migration step, update `firestore.rules` **and** its tests, and update Appendix A of the implementation plan and the schema section of `CLAUDE.md`, all in the same PR. Rules that lag the schema mean either a broken app (writes denied) or an open database.
-- **Anything that sends user data somewhere new is a decision, not an implementation detail.** That covers a new SDK (analytics, crash reporting, ads), a new Firebase product, or a new field others can see (like `OwnerName`). Record it in `docs/decisions.md` first, then update the privacy policy, `PrivacyInfo.xcprivacy`, the App Privacy labels and the README's data table together.
+- **Every schema change ships as a unit:** bump `SchemaVersion`, add the migration step, update `firestore.rules` **and** its tests, and update the schema section of `CLAUDE.md`, all in the same PR; Appendix A of the implementation plan (in DevVault) is updated in the same sitting and pushed with the merge. Rules that lag the schema mean either a broken app (writes denied) or an open database.
+- **Anything that sends user data somewhere new is a decision, not an implementation detail.** That covers a new SDK (analytics, crash reporting, ads), a new Firebase product, or a new field others can see (like `OwnerName`). Record it in the decision log (DevVault `Projects/FoodPlanner/decisions.md`) first, then update the privacy policy, `PrivacyInfo.xcprivacy`, the App Privacy labels and the README's data table together.
 - **Pure logic is Foundation-only and has tests.** Matching, parsing, formatting, sorting, grouping, date keys, merge rules: `static` functions or small types with no Firebase/SwiftUI import, as `DataManager`'s helpers already do.
 - **Observable state is `@MainActor`.** `DataManager`, `AuthViewModel` and form view models. No `DispatchQueue.main.async` to patch over isolation warnings; fix the isolation.
 - **No `!`, `try!` or `fatalError` in app code** (enforced by swift-format, R.10). Parse Firestore data defensively: a malformed doc is skipped and logged, never a crash.
@@ -105,7 +111,7 @@ When a change touches a trust boundary, actively look for the hole:
 - **Logging:** use `os.Logger`, not `print`. User content and emails are logged with `privacy: .private` (or not at all). Release builds must not log document contents.
 - **Dependencies are supply chain.** Few, well-known packages (currently just Firebase). Every addition is a decision-log entry, must have a permissive licence (R.16), and `Package.resolved` is committed and pinned. Review Dependabot/Firebase release notes before bumping, and don't bump a major version without a full checkpoint run.
 - **CI never needs or sees secrets** (R.11). Never add a workflow using `pull_request_target`, and never add a repo secret "just for CI". If a future job genuinely needs one (e.g. TestFlight upload), it runs only on `push` to `main` in a protected environment.
-- **Docs are public too.** `docs/` notes and the decision log must not contain keys, project-internal URLs with tokens, or anyone's personal data.
+- **Docs are public too.** `docs/`, the README and the changelog must not contain keys, project-internal URLs with tokens, or anyone's personal data.
 
 If you find something, say so plainly and fix or flag it. Don't quietly work around it.
 

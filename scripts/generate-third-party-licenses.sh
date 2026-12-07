@@ -4,7 +4,7 @@
 # SourcePackages checkout. Run via `make licenses`; CI runs it and fails on a diff.
 #
 # Fails on a licence it can't classify as permissive, so a new dependency needs
-# a human decision (and a docs/decisions.md entry) before it ships.
+# a human decision (and a decision-log entry) before it ships.
 #
 # SOURCE_PACKAGES can point at a SourcePackages dir; by default the newest
 # FoodPlanner-* DerivedData entry that has a checkouts/ folder is used.

@@ -4,7 +4,7 @@
 
 ## Linked plan task
 
-<!-- e.g. "Phase 1.4" or "R.12" from docs/IMPLEMENTATION_PLAN.md -->
+<!-- e.g. "Phase 1.4" or "R.12" from the implementation plan (DevVault Projects/FoodPlanner/) -->
 
 ## Test layers touched
 
@@ -21,7 +21,7 @@
 - [ ] No secrets or real user data in code, fixtures or screenshots
 - [ ] If a Firestore/Storage path or field changed: `firestore.rules` and the rules tests are updated
 - [ ] User-supplied content (especially shared recipes) is rendered as plain text
-- [ ] If data now goes somewhere new: a `docs/decisions.md` entry exists
+- [ ] If data now goes somewhere new: a decision-log entry exists (DevVault `Projects/FoodPlanner/decisions.md`)
 
 ## Built and tested on Xcode?
 

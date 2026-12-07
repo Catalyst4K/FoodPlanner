@@ -9,7 +9,10 @@ to TestFlight.
 ## [Unreleased]
 
 ### Added
-- Decision log (`docs/decisions.md`) and this changelog.
+- This changelog.
+
+### Changed
+- The implementation plan and decision log moved out of this repo into the maintainer's private notes.
 
 ## [0.1.0] - 2026-10-02
 
