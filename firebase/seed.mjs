@@ -1,7 +1,7 @@
 // Seeds the local Firebase emulators with a demo account and made-up data, using
 // the emulators' REST APIs (no Firebase account or admin SDK needed).
 // Emulator-only: the project ID `demo-foodplanner` can never reach production.
-// Follows schema v2 (docs/IMPLEMENTATION_PLAN.md, Appendix A): inline recipe ingredients, keyed pantry and shopping docs.
+// Follows schema v2 (implementation plan, Appendix A): inline recipe ingredients, keyed pantry and shopping docs.
 //
 //   make emulators-exec CMD="node seed.mjs"   (or run while `npm run emulators` is up)
 
